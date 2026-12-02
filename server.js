@@ -54,9 +54,16 @@ function videoProxy(req, res, u) {
     return;
   }
   let t; try { t = new URL(String(u.searchParams.get('src')||'')); } catch (e) { res.writeHead(400); res.end('bad src'); return; }
-  if (!/^(bcdnxw|sbcdnw)\.hakunaymatata\.com$/.test(t.hostname)) { res.writeHead(403); res.end('host not allowed'); return; }
+  if (!/\.hakunaymatata\.com$/.test(t.hostname)) { res.writeHead(403); res.end('host not allowed'); return; }
   const opts = { hostname:t.hostname, path:t.pathname+t.search, method:'GET', headers:{ 'Referer':'https://mzfi.me/', 'User-Agent':UA } };
-  if (req.headers.range) opts.headers.Range = req.headers.range;
+  if (process.env.VERCEL && u.searchParams.get('dl') !== '1') {
+    const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    const start = m ? parseInt(m[1], 10) : 0;
+    const reqEnd = (m && m[2]) ? parseInt(m[2], 10) : (start + 2621439);
+    opts.headers.Range = 'bytes=' + start + '-' + Math.min(reqEnd, start + 2621439);
+  } else if (req.headers.range) {
+    opts.headers.Range = req.headers.range;
+  }
   const up = https.get(opts, ur => {
     const h = { 'Content-Type': ur.headers['content-type'] || 'video/mp4', 'Accept-Ranges':'bytes', 'Cache-Control':'public,max-age=300', 'X-Content-Type-Options':'nosniff' };
     if (ur.headers['content-length']) h['Content-Length'] = ur.headers['content-length'];
