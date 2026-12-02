@@ -47,6 +47,12 @@ async function searchApi(q) {
 }
 
 function videoProxy(req, res, u) {
+  const rawSrc = u.searchParams.get('src');
+  if (process.env.VERCEL && rawSrc && u.searchParams.get('dl') !== '1') {
+    res.writeHead(302, { 'Location': rawSrc, 'Cache-Control': 'no-store' });
+    res.end();
+    return;
+  }
   let t; try { t = new URL(String(u.searchParams.get('src')||'')); } catch (e) { res.writeHead(400); res.end('bad src'); return; }
   if (!/^(bcdnxw|sbcdnw)\.hakunaymatata\.com$/.test(t.hostname)) { res.writeHead(403); res.end('host not allowed'); return; }
   const opts = { hostname:t.hostname, path:t.pathname+t.search, method:'GET', headers:{ 'Referer':'https://mzfi.me/', 'User-Agent':UA } };
